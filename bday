@@ -1,0 +1,84 @@
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+
+#define SCREEN_WIDTH 128
+#define SCREEN_HEIGHT 64
+#define OLED_RESET    -1
+#define OLED_SDA      18
+#define OLED_SCL      17
+
+Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
+
+// Rain text
+const char* rainWords[] = {
+  "Happy", "Good", "Birthday", "Someone", "ILY", "Good Luck"
+};
+const int numWords = sizeof(rainWords) / sizeof(rainWords[0]);
+
+// Structure for falling words
+struct RainDrop {
+  int x;
+  int y;
+  int wordIndex;
+};
+
+#define MAX_RAIN 6
+RainDrop rain[MAX_RAIN];
+
+void drawCloud() {
+  display.fillCircle(30, 20, 10, SSD1306_WHITE);
+  display.fillCircle(50, 20, 15, SSD1306_WHITE);
+  display.fillCircle(70, 20, 10, SSD1306_WHITE);
+  display.fillRect(30, 20, 40, 10, SSD1306_WHITE);
+}
+
+void setupRain() {
+  for (int i = 0; i < MAX_RAIN; i++) {
+    rain[i].x = random(0, SCREEN_WIDTH - 20);
+    rain[i].y = random(-20, SCREEN_HEIGHT);
+    rain[i].wordIndex = random(0, numWords);
+  }
+}
+
+void updateRain() {
+  for (int i = 0; i < MAX_RAIN; i++) {
+    rain[i].y += 2;
+    if (rain[i].y > SCREEN_HEIGHT) {
+      rain[i].y = random(-10, 0);
+      rain[i].x = random(0, SCREEN_WIDTH - 20);
+      rain[i].wordIndex = random(0, numWords);
+    }
+  }
+}
+
+void drawRain() {
+  display.setTextColor(SSD1306_BLACK, SSD1306_WHITE); // black text on white bg
+  display.setTextSize(1);
+  for (int i = 0; i < MAX_RAIN; i++) {
+    display.setCursor(rain[i].x, rain[i].y);
+    display.print(rainWords[rain[i].wordIndex]);
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  Wire.begin(OLED_SDA, OLED_SCL);
+
+  if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
+    Serial.println(F("SSD1306 init failed"));
+    while (true);
+  }
+
+  setupRain();
+}
+
+void loop() {
+  display.clearDisplay();
+  drawCloud();
+  drawRain();
+  display.display();
+
+  updateRain();
+  delay(150);
+}
